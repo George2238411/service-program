@@ -137,8 +137,13 @@ function go(f,title){stack.push([f,title]);show()}
 function sync(){const hd=(history.state&&history.state.d)||0;if(hd<stack.length){for(let i=hd+1;i<=stack.length;i++)history.pushState({d:i},'')}else if(hd>stack.length){history.go(stack.length-hd)}}
 history.replaceState({d:0},'');
 function atHome(){return stack.length===0||(stack.length===1&&stack[0][0]===home)}
-addEventListener('popstate',e=>{const n=(e.state&&e.state.d)||0,was=stack.length,wasHome=stack.length===1&&stack[0][0]===home;while(stack.length>n)stack.pop();show();
-if(wasHome&&n===0&&atHome()){stack=[[home,'برنامج الخدمة']];history.replaceState({d:1},'');show();toast('اضغط رجوع تاني للخروج من البرنامج')}});
+let exitArmed=false,exitT=null;
+function armExit(){exitArmed=true;clearTimeout(exitT);exitT=setTimeout(()=>{exitArmed=false},2000)}
+function leaveApp(){exitArmed=false;clearTimeout(exitT);try{window.close()}catch(e){}setTimeout(()=>{try{history.back()}catch(e){}},200)}
+addEventListener('popstate',e=>{const n=(e.state&&e.state.d)||0,wasHome=atHome();
+if(wasHome&&n===0){if(exitArmed){leaveApp();return}armExit();history.pushState({d:1},'');return}
+while(stack.length>n)stack.pop();show();
+if(atHome()&&n===0){stack=[[home,'برنامج الخدمة']];history.pushState({d:1},'')}});
 const HC={home:'#7a1f2e',mass:'#1f7a8c','3b':'#e08a1e','4b':'#6b3fa0'};
 function show(){const [f,title]=stack[stack.length-1]||[home,'برنامج الخدمة'];t.textContent=title;document.querySelector('header').style.background=title.includes('القداسات')?HC.mass:title.includes('القطمارس')?'#2e6b3f':title=='كلمات جاهزة'?'#5b3f8c':title=='3 ب'?HC['3b']:title=='4 ب'?HC['4b']:HC.home;document.documentElement.style.setProperty('--wine',title.includes('القطمارس')?'#2e6b3f':title.includes('القداسات')?'#1f7a8c':title=='3 ب'?'#b86d0c':title=='4 ب'?'#6b3fa0':'#7a1f2e');b.style.display=atHome()?'none':'';m.innerHTML='';f();sync()}
 b.onclick=()=>{if(history.state&&history.state.d>0)history.back();else{stack.pop();show()}};
